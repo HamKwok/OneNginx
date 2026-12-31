@@ -1,0 +1,25 @@
+# 本地工具链与测试产物
+.tools/
+*.exe
+*.tmp
+*.log
+
+# 运行时数据与历史测试快照
+data/
+data-*/
+logs/
+
+# 前端依赖与构建产物
+frontend/node_modules/
+frontend/dist/
+
+# 环境变量（保留示例文件）
+.env
+.env.*
+!.env.example
+
+# 编辑器 / 系统文件
+.workbuddy/
+.DS_Store
+.idea/
+.vscode/

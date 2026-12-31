@@ -1,0 +1,41 @@
+services:
+  onenginx:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        WITH_CPP_TOOLCHAIN: "${WITH_CPP_TOOLCHAIN:-0}"
+        VERSION: "${ONENGINX_VERSION:-latest}"
+    image: onenginx:latest
+    container_name: onenginx
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 15s
+    # Linux 主机网络模式：站点端口与 80/443 直接监听宿主机，局域网 IP:端口即可访问，无 NAT 开销
+    network_mode: host
+    environment:
+      DATA_DIR: /data
+      HTTP_PORT: "${HTTP_PORT:-80}"
+      HTTPS_PORT: "${HTTPS_PORT:-443}"
+      ADMIN_PORT: "${ADMIN_PORT:-81}"
+      ADMIN_USER: "${ADMIN_USER:-admin}"
+      ADMIN_PASSWORD: "${ADMIN_PASSWORD:-}"
+      LE_EMAIL: "${LE_EMAIL:-}"
+      SYSTEM_CERT_DIR: /data/system-certs
+      SITE_PORT_START: "${SITE_PORT_START:-20000}"
+      SITE_PORT_END: "${SITE_PORT_END:-20999}"
+      INTERNAL_PORT_START: 18000
+      INTERNAL_PORT_END: 19999
+      ENABLE_IPV6: "${ENABLE_IPV6:-auto}"
+      EXTRA_DIRS: "${EXTRA_DIRS:-}"
+      NPM_CONFIG_REGISTRY: "${NPM_CONFIG_REGISTRY:-https://registry.npmmirror.com}"
+      PIP_INDEX_URL: "${PIP_INDEX_URL:-https://mirrors.aliyun.com/pypi/simple}"
+      TZ: "${TZ:-Asia/Shanghai}"
+    volumes:
+      - ./data:/data
+      - "${SYSTEM_CERT_DIR:-/etc/ssl}:/data/system-certs:ro"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

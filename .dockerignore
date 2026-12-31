@@ -1,0 +1,16 @@
+.git/
+.gitignore
+.tools/
+.workbuddy/
+.github/
+data/
+data-*/
+frontend/node_modules/
+frontend/dist/
+.env
+.env.*
+*.log
+*.exe
+*.md
+scripts/
+deploy.py
