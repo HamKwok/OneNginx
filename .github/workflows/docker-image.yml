@@ -20,14 +20,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Build Docker image
+      - name: Normalize image name
         run: |
           IMAGE=$(echo "${{ env.IMAGE_NAME }}" | tr '[:upper:]' '[:lower:]')
           echo "IMAGE=$IMAGE" >> $GITHUB_ENV
+
+      - name: Build Docker image
+        run: |
           docker build . --file Dockerfile --tag "$IMAGE:${{ inputs.version }}"
 
       - name: Save image to tar
-        run: docker save ${{ env.IMAGE_NAME }}:${{ inputs.version }} -o ${{ env.IMAGE_NAME }}-${{ inputs.version }}.tar
+        run: |
+          docker save "$IMAGE:${{ inputs.version }}" -o "${IMAGE}-${{ inputs.version }}.tar"
 
       - name: Create Release and Upload
         uses: softprops/action-gh-release@v2
@@ -35,4 +39,4 @@ jobs:
           tag_name: ${{ inputs.version }}
           name: Release ${{ inputs.version }}
           generate_release_notes: true
-          files: ${{ env.IMAGE_NAME }}-${{ inputs.version }}.tar
+          files: ${{ env.IMAGE }}-${{ inputs.version }}.tar
