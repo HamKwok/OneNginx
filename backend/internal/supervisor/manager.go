@@ -228,16 +228,68 @@ func setEnv(env []string, key, value string) []string {
 	return append(out, prefix+value)
 }
 
+var blockedSiteEnv = map[string]bool{
+	// 平台自身配置与密钥，不向站点进程暴露
+	"DATA_DIR":            true,
+	"ADMIN_USER":          true,
+	"ADMIN_PASSWORD":      true,
+	"ADMIN_PORT":          true,
+	"HTTP_PORT":           true,
+	"HTTPS_PORT":          true,
+	"SYSTEM_CERT_DIR":     true,
+	"LE_EMAIL":            true,
+	"LE_STAGING":          true,
+	"SITE_PORT_START":     true,
+	"SITE_PORT_END":       true,
+	"INTERNAL_PORT_START": true,
+	"INTERNAL_PORT_END":   true,
+	"NGINX_BIN":           true,
+	"ENABLE_IPV6":         true,
+	"WITH_CPP_TOOLCHAIN":  true,
+	"EXTRA_DIRS":          true,
+	"ONENGINX_VERSION":    true,
+	"ONENGINX_DATA_DIR":   true,
+	"ONENGINX_SITE_ID":    true,
+	"ONENGINX_SITE_DIR":   true,
+}
+
+// sanitizedBaseEnv 过滤平台专用/敏感环境变量，避免站点进程误用平台 DATA_DIR
+// 或继承 ADMIN_PASSWORD 等密钥。
+func sanitizedBaseEnv() []string {
+	base := os.Environ()
+	out := make([]string, 0, len(base)+8)
+	for _, e := range base {
+		key := e
+		if idx := strings.IndexByte(e, '='); idx >= 0 {
+			key = e[:idx]
+		}
+		if blockedSiteEnv[strings.ToUpper(key)] {
+			continue
+		}
+		out = append(out, e)
+	}
+	return out
+}
+
+// siteProcessEnv 构造站点构建/运行进程的环境变量。
+// 默认不注入 DATA_DIR，让应用使用自身工作目录下的相对 data/；
+// 平台数据目录通过 ONENGINX_DATA_DIR 单独提供，避免与业务应用的 DATA_DIR 冲突。
+func (m *Manager) siteProcessEnv(dir string, port int, siteID string) []string {
+	env := sanitizedBaseEnv()
+	env = setEnv(env, "HOST", "127.0.0.1")
+	env = setEnv(env, "PORT", strconv.Itoa(port))
+	env = setEnv(env, "SITE_ID", siteID)
+	env = setEnv(env, "SITE_DIR", dir)
+	env = setEnv(env, "ONENGINX_SITE_ID", siteID)
+	env = setEnv(env, "ONENGINX_SITE_DIR", dir)
+	env = setEnv(env, "ONENGINX_DATA_DIR", m.cfg.DataDir)
+	return env
+}
+
 func (m *Manager) launch(entry *procEntry, shell, flag, arg, dir string, site *store.Site) error {
 	cmd := exec.Command(shell, flag, arg)
 	cmd.Dir = dir
-	env := append(os.Environ(),
-		"HOST=127.0.0.1",
-		"PORT="+strconv.Itoa(entry.port),
-		"SITE_ID="+site.ID,
-		"SITE_DIR="+dir,
-		"DATA_DIR="+m.cfg.DataDir,
-	)
+	env := m.siteProcessEnv(dir, entry.port, site.ID)
 	if site.Type == "python" {
 		for _, binDir := range []string{
 			filepath.Join(dir, ".venv", "bin"), filepath.Join(dir, ".venv", "Scripts"),
@@ -346,8 +398,13 @@ func (m *Manager) runBuild(command, dir string, site *store.Site, w *logWriter) 
 	cmd.Dir = dir
 	cmd.Stdout = w
 	cmd.Stderr = w
-	cmd.Env = append(os.Environ(),
-		"HOST=127.0.0.1", "PORT="+strconv.Itoa(site.InternalPort), "SITE_ID="+site.ID, "DATA_DIR="+m.cfg.DataDir)
+	env := m.siteProcessEnv(dir, site.InternalPort, site.ID)
+	for k, v := range site.EnvVars {
+		if k != "" {
+			env = setEnv(env, k, v)
+		}
+	}
+	cmd.Env = env
 	return cmd.Run()
 }
 

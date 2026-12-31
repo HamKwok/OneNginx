@@ -217,7 +217,11 @@ def main():
 class H(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         self.send_response(200); self.end_headers()
-        self.wfile.write(("PY_OK port=" + os.environ.get("PORT","") + " key=" + os.environ.get("MY_KEY","")).encode())
+        extra = (" data_dir=" + os.environ.get("DATA_DIR","<none>")
+                 + " admin_pw=" + os.environ.get("ADMIN_PASSWORD","<none>")
+                 + " onenginx_data=" + os.environ.get("ONENGINX_DATA_DIR","<none>")
+                 + " site_dir=" + os.environ.get("SITE_DIR","<none>"))
+        self.wfile.write(("PY_OK port=" + os.environ.get("PORT","") + " key=" + os.environ.get("MY_KEY","") + extra).encode())
     def log_message(self, *a): pass
 http.server.HTTPServer(("127.0.0.1", int(os.environ.get("PORT","18000"))), H).serve_forever()
 '''
@@ -232,6 +236,9 @@ http.server.HTTPServer(("127.0.0.1", int(os.environ.get("PORT","18000"))), H).se
     ok, text = wait_up(site_url(pyport) + "/", 200, tries=20)
     check("Python 服务启动并可访问", ok and "PY_OK" in text, text[:200])
     check("环境变量与 PORT 注入", "key=hello-env" in text and "port=" in text, text[:200])
+    check("站点进程隔离平台 DATA_DIR 与密钥环境变量",
+          "data_dir=<none>" in text and "admin_pw=<none>" in text
+          and "onenginx_data=<none>" not in text and "site_dir=<none>" not in text, text[:300])
 
     # 7. Node.js 动态站点
     node_src = 'const http=require("http");http.createServer((q,s)=>{s.writeHead(200);s.end("NODE_OK port="+process.env.PORT)}).listen(process.env.PORT,"127.0.0.1");'

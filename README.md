@@ -77,7 +77,7 @@ go build -o ../.tools/onenginx.exe ./cmd/onenginx
 
 ## 测试
 
-- 集成回归测试（56 项）：`python3 scripts/test_integration.py`，通过 `BASE_URL`、`ADMIN_USER`、`ADMIN_PASSWORD` 等环境变量指定目标平台。
+- 集成回归测试（57 项）：`python3 scripts/test_integration.py`，通过 `BASE_URL`、`ADMIN_USER`、`ADMIN_PASSWORD` 等环境变量指定目标平台。
 - Docker 回归：`bash scripts/test-docker.sh`，会构建启动容器、执行集成测试、验证重启恢复。
 - 当前测试覆盖：鉴权、静态/动态站点、打包上传、图标抓取与手动刷新、访问统计、Nginx 校验回滚、反代/重定向/HTTPS、证书、文件管理、启停恢复、备份、总览监控、站点配置预览、健康检查、ClawHub 状态接口等。
 
@@ -109,5 +109,6 @@ DEPLOY_MANIFEST_GUIDE.md deploy.json 部署清单编写指南
 ## 注意事项
 
 - 容器使用 `network_mode: host`，`HTTP_PORT` / `HTTPS_PORT` / 管理员端口与站点端口直接监听宿主机，需避免与宿主机已有服务冲突。
+- **站点进程环境变量隔离**：平台不会向站点进程传递自身的 `DATA_DIR`、`ADMIN_PASSWORD` 等私有变量，避免业务应用误用平台数据目录。站点进程会收到 `HOST`、`PORT`、`SITE_ID`、`SITE_DIR`、`ONENGINX_DATA_DIR`、`ONENGINX_SITE_ID`、`ONENGINX_SITE_DIR`；如应用需要自定义数据目录，可在站点环境变量中显式设置 `DATA_DIR`（相对路径基于站点工作目录）。
 - 图标自动刷新、ClawHub 推送、告警等后台任务在控制面进程内运行；修改配置后无需重启容器。
 - 若使用 ClawHub 远程命令，请妥善保管 Token；不需要远程控制时可在「消息通知」中关闭「启用远程命令」。

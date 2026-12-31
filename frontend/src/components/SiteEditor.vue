@@ -244,7 +244,7 @@ function submit() {
             <div class="field">
               <label>自定义启动指令</label>
               <input class="input mono" v-model="form.start_command" placeholder="例如 uvicorn main:app --host 127.0.0.1 --port {{PORT}}" />
-              <span class="hint">用 <span v-pre>{{PORT}}</span> 代表平台分配的本地端口，平台自动注入 PORT / HOST / SITE_DIR / DATA_DIR 环境变量</span>
+              <span class="hint">用 <span v-pre>{{PORT}}</span> 代表平台分配的本地端口，平台自动注入 PORT / HOST / SITE_DIR / ONENGINX_DATA_DIR 等环境变量；如需自定义数据目录，请在下方环境变量中显式设置 DATA_DIR（相对路径基于站点目录）</span>
             </div>
             <div class="field" style="margin-top:12px">
               <label>构建 / 安装依赖指令（可选）</label>
