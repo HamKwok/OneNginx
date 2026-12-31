@@ -1,0 +1,32 @@
+name: Build and Release Docker Image
+
+on:
+  workflow_dispatch:        # 只能手动触发
+    inputs:
+      version:              # 手动填版本号，作为镜像 tag 和 Release 标签
+        description: 'v1.0.0'
+        required: true
+        type: string
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: docker build . --file Dockerfile --tag myapp:${{ inputs.version }}
+
+      - name: Save image to tar
+        run: docker save myapp:${{ inputs.version }} -o myapp-${{ inputs.version }}.tar
+
+      - name: Create Release and Upload
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.version }}
+          name: Release ${{ inputs.version }}
+          generate_release_notes: true
+          files: myapp-${{ inputs.version }}.tar
